@@ -1,0 +1,43 @@
+name: Deploy
+
+# Builds and deploys the site to stapp-anansi-prod on every push to main. Signs in to Azure
+# with OIDC as id-anansi-github-prod (infra/main.bicep), which may deploy to the Static Web
+# App only; GitHub stores no credentials. scripts/deployAzure.ps1 sets the three AZURE_*
+# secrets (IDs only), so runs fail at "azure/login" until that script has been run once.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC token for azure/login
+  contents: read
+
+concurrency: deploy-prod
+
+env:
+  RESOURCE_GROUP: rg-anansi-prod
+  STATIC_WEB_APP: stapp-anansi-prod
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Upload site
+        run: |
+          # Deploy token fetched per run, masked, and passed by env var only.
+          token=$(az staticwebapp secrets list --name "$STATIC_WEB_APP" --resource-group "$RESOURCE_GROUP" --query properties.apiKey -o tsv)
+          echo "::add-mask::$token"
+          SWA_CLI_DEPLOYMENT_TOKEN="$token" npx swa deploy ./dist --env production

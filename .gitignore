@@ -1,1 +1,12 @@
 CLAUDE.md
+
+node_modules/
+dist/
+*.local
+.env*
+*.tsbuildinfo
+.DS_Store
+
+# SWA CLI
+.swa/
+swa-cli.config.json

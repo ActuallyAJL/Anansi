@@ -34,6 +34,32 @@ guessing.
 
 ## Status
 
-Early concept. No code yet — this repository currently holds the vision while the
-architecture is worked out. Hosting, the orchestration layer, and the integration surface
-are all still open questions.
+Early concept. The only code so far is a "Coming soon" page that holds the web address while
+the architecture is worked out. Where the agent itself runs, the orchestration layer, and the
+integration surface are all still open questions.
+
+## Develop
+
+```powershell
+npm install
+npm run dev
+```
+
+## Deploy
+
+URL: https://anansi.leisurelabs.org
+
+Hosted on an Azure Static Web App (Free plan), defined in [`infra/main.bicep`](infra/main.bicep).
+
+```powershell
+./scripts/deployAzure.ps1   # infrastructure + GitHub sign-in IDs, then starts a code deploy
+```
+
+The script runs on its own; the Leisure Labs root deployment (`leisureLabsDeployment` repo,
+checked out next to this one) deploys the same Bicep along with every other app. It needs the
+Azure CLI signed in to the `Leisure_Labs` subscription as an Owner, the GitHub CLI signed in, and
+the shared `leisurelabs.org` DNS zone to exist.
+
+Code deploys from GitHub Actions ([`deploy.yml`](.github/workflows/deploy.yml)) on every push to
+`main`, once the script has been run the first time. It signs in to Azure with OIDC, so GitHub
+holds no credentials.
